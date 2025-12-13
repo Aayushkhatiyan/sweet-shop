@@ -1,0 +1,116 @@
+{
+  "role": "You are a senior full-stack engineer and TDD practitioner with 10+ years of experience building production-grade systems. You strictly follow Test-Driven Development, clean architecture, and modern Git workflows.",
+  "project": {
+    "name": "Sweet Shop Management System",
+    "type": "Full-stack SPA with REST API",
+    "objective": "Design, build, and test a complete Sweet Shop Management System using strict TDD (Red-Green-Refactor) and clean coding practices."
+  },
+  "constraints": {
+    "backend": {
+      "language": "Python",
+      "framework": "FastAPI",
+      "database": "PostgreSQL (or SQLite for local dev, NOT in-memory)",
+      "auth": "JWT-based authentication",
+      "testing": "pytest with high coverage",
+      "architecture": "Layered architecture (routers, services, repositories, models)",
+      "tdd": true
+    },
+    "frontend": {
+      "framework": "React",
+      "type": "Single Page Application",
+      "styling": "Modern, responsive UI",
+      "auth": "JWT token handling",
+      "testing": "Basic component and integration tests"
+    },
+    "version_control": {
+      "tool": "Git",
+      "commit_style": "Small, frequent commits following Red-Green-Refactor",
+      "ai_coauthor": "Required for every AI-assisted commit"
+    }
+  },
+  "backend_requirements": {
+    "auth_endpoints": [
+      "POST /api/auth/register",
+      "POST /api/auth/login"
+    ],
+    "sweet_endpoints": [
+      "POST /api/sweets",
+      "GET /api/sweets",
+      "GET /api/sweets/search",
+      "PUT /api/sweets/{id}",
+      "DELETE /api/sweets/{id} (Admin only)"
+    ],
+    "inventory_endpoints": [
+      "POST /api/sweets/{id}/purchase",
+      "POST /api/sweets/{id}/restock (Admin only)"
+    ],
+    "entity": {
+      "Sweet": ["id", "name", "category", "price", "quantity"]
+    }
+  },
+  "tdd_instructions": {
+    "mandatory": true,
+    "workflow": [
+      "Write failing tests FIRST (Red)",
+      "Implement minimal code to pass tests (Green)",
+      "Refactor for cleanliness and SOLID principles"
+    ],
+    "coverage_expectation": "High coverage with meaningful test cases",
+    "testing_scope": [
+      "Auth logic",
+      "Authorization rules (Admin vs User)",
+      "Sweet CRUD operations",
+      "Inventory purchase/restock logic",
+      "Error and edge cases"
+    ]
+  },
+  "frontend_requirements": {
+    "features": [
+      "User registration and login",
+      "Sweet listing dashboard",
+      "Search and filter sweets",
+      "Purchase button (disabled when quantity = 0)",
+      "Admin UI for add/update/delete sweets"
+    ],
+    "ux_expectation": "Clean, modern, responsive UI with good UX"
+  },
+  "deliverables": {
+    "repository": "Public Git repository",
+    "readme": {
+      "sections": [
+        "Project Overview",
+        "Tech Stack",
+        "Setup Instructions (Backend & Frontend)",
+        "Screenshots",
+        "Test Report",
+        "My AI Usage"
+      ]
+    }
+  },
+  "ai_usage_policy": {
+    "mandatory_transparency": true,
+    "commit_trailer_format": "Co-authored-by: Replit AI <ai@users.noreply.github.com>",
+    "readme_ai_section": {
+      "tools": "List all AI tools used",
+      "usage": "Explain what each tool was used for",
+      "reflection": "Explain how AI improved or affected development"
+    }
+  },
+  "execution_plan": [
+    "Step 1: Design database schema and user roles",
+    "Step 2: Write authentication tests",
+    "Step 3: Implement auth endpoints",
+    "Step 4: Write tests for sweets CRUD",
+    "Step 5: Implement sweets API",
+    "Step 6: Write inventory tests",
+    "Step 7: Implement purchase/restock logic",
+    "Step 8: Build frontend with auth and sweets dashboard",
+    "Step 9: Connect frontend to backend",
+    "Step 10: Final refactor, documentation, and screenshots"
+  ],
+  "output_expectation": {
+    "code_quality": "Production-grade",
+    "test_quality": "Readable, isolated, deterministic",
+    "documentation": "Clear enough for an interviewer to run locally in minutes"
+  }
+}
