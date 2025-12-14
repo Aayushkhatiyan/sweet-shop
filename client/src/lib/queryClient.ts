@@ -20,11 +20,17 @@ function getAuthHeaders(): Record<string, string> {
   return {};
 }
 
+// Base URL for API requests - points to the backend server
+const API_BASE_URL = 'http://localhost:5001';
+
 export async function apiRequest(
   method: string,
-  url: string,
+  path: string,
   data?: unknown | undefined,
 ): Promise<Response> {
+  // Prepend the base URL to the path if it's a relative URL
+  const url = path.startsWith('http') ? path : `${API_BASE_URL}${path}`;
+  
   const headers: Record<string, string> = {
     ...getAuthHeaders(),
   };
@@ -33,6 +39,8 @@ export async function apiRequest(
     headers["Content-Type"] = "application/json";
   }
 
+  console.log(`Making ${method} request to ${url}`, { data, headers });
+  
   const res = await fetch(url, {
     method,
     headers,
@@ -50,7 +58,11 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const res = await fetch(queryKey.join("/") as string, {
+    // Use the API_BASE_URL for query requests
+    const url = queryKey.join("/") as string;
+    const fullUrl = url.startsWith('http') ? url : `${API_BASE_URL}${url}`;
+    
+    const res = await fetch(fullUrl, {
       credentials: "include",
       headers: getAuthHeaders(),
     });

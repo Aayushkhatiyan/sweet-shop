@@ -1,6 +1,12 @@
-import { users, sweets, transactions, type User, type InsertUser, type Sweet, type InsertSweet, type Transaction, type InsertTransaction } from "@shared/schema";
-import { db } from "./db";
+import { users, sweets, transactions, addresses, orders, orderItems, type User, type InsertUser, type Sweet, type InsertSweet, type Transaction, type InsertTransaction, type Address, type InsertAddress, type Order, type InsertOrder, type OrderItem, type InsertOrderItem } from "@shared/schema";
+import { dbInstance } from "./db";
 import { eq, ilike, or, sql } from "drizzle-orm";
+
+// Type assertion to resolve database compatibility
+const db = dbInstance as any;
+
+// Debug: Check if database is connected
+console.log('Database instance:', db ? 'Connected' : 'Not connected');
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -19,6 +25,19 @@ export interface IStorage {
   restockSweet(sweetId: string, quantity: number): Promise<Sweet | undefined>;
   
   getTransactionsByUser(userId: string): Promise<Transaction[]>;
+  
+  // Address management
+  getAddressesByUser(userId: string): Promise<Address[]>;
+  createAddress(address: InsertAddress): Promise<Address>;
+  updateAddress(id: string, updateData: Partial<InsertAddress>): Promise<Address | undefined>;
+  deleteAddress(id: string): Promise<boolean>;
+  setDefaultAddress(userId: string, addressId: string): Promise<boolean>;
+  
+  // Order management
+  createOrder(order: InsertOrder, items: InsertOrderItem[]): Promise<Order>;
+  getOrdersByUser(userId: string): Promise<Order[]>;
+  getOrderById(id: string): Promise<Order | undefined>;
+  updateOrderStatus(id: string, status: string): Promise<Order | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -38,15 +57,39 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser & { role?: string }): Promise<User> {
-    const [user] = await db
-      .insert(users)
-      .values({ ...insertUser, role: insertUser.role || "user" })
-      .returning();
-    return user;
+    try {
+      // Check if any users exist to determine the role of the new user.
+      const userCountResult = await db.select({ count: sql<number>`count(*)` }).from(users);
+      const userCount = userCountResult[0].count;
+
+      // Only the first user to register gets admin role, regardless of what's requested
+      const role = userCount === 0 ? "admin" : "user";
+
+      console.log('Creating user with data:', { ...insertUser, password: '[REDACTED]', role, userCount });
+      const [user] = await db
+        .insert(users)
+        // Always use the determined role, ignore any role from the request
+        .values({ ...insertUser, role })
+        .returning();
+      console.log('User created in database:', user);
+      return user;
+    } catch (error) {
+      console.error('Database insert error:', error);
+      throw error;
+    }
   }
 
   async getAllSweets(): Promise<Sweet[]> {
-    return db.select().from(sweets);
+    try {
+      console.log('Fetching all sweets...');
+      // Use raw SQL query as a fallback
+      const result = db.all("SELECT * FROM sweets");
+      console.log('Sweets fetched successfully:', result.length);
+      return result as Sweet[];
+    } catch (error) {
+      console.error('Error fetching sweets:', error);
+      throw error;
+    }
   }
 
   async getSweet(id: string): Promise<Sweet | undefined> {
@@ -64,11 +107,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createSweet(insertSweet: InsertSweet): Promise<Sweet> {
-    const [sweet] = await db
-      .insert(sweets)
-      .values(insertSweet)
-      .returning();
-    return sweet;
+    try {
+      console.log('Creating sweet with data:', insertSweet);
+      const [sweet] = await db
+        .insert(sweets)
+        .values(insertSweet)
+        .returning();
+      console.log('Sweet created successfully:', sweet);
+      return sweet;
+    } catch (error) {
+      console.error('Database insert error:', error);
+      throw error;
+    }
   }
 
   async updateSweet(id: string, updateData: Partial<InsertSweet>): Promise<Sweet | undefined> {
@@ -140,6 +190,80 @@ export class DatabaseStorage implements IStorage {
 
   async getTransactionsByUser(userId: string): Promise<Transaction[]> {
     return db.select().from(transactions).where(eq(transactions.userId, userId));
+  }
+
+  // Address management
+  async getAddressesByUser(userId: string): Promise<Address[]> {
+    return db.select().from(addresses).where(eq(addresses.userId, userId));
+  }
+
+  async createAddress(address: InsertAddress): Promise<Address> {
+    const [newAddress] = await db.insert(addresses).values(address).returning();
+    return newAddress;
+  }
+
+  async updateAddress(id: string, updateData: Partial<InsertAddress>): Promise<Address | undefined> {
+    const [updated] = await db
+      .update(addresses)
+      .set(updateData)
+      .where(eq(addresses.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async deleteAddress(id: string): Promise<boolean> {
+    const result = await db.delete(addresses).where(eq(addresses.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async setDefaultAddress(userId: string, addressId: string): Promise<boolean> {
+    // First, unset all default addresses for this user
+    await db
+      .update(addresses)
+      .set({ isDefault: false })
+      .where(eq(addresses.userId, userId));
+    
+    // Then set the new default
+    const [updated] = await db
+      .update(addresses)
+      .set({ isDefault: true })
+      .where(eq(addresses.id, addressId))
+      .returning();
+    
+    return updated !== undefined;
+  }
+
+  // Order management
+  async createOrder(order: InsertOrder, items: InsertOrderItem[]): Promise<Order> {
+    const [newOrder] = await db.insert(orders).values(order).returning();
+    
+    // Add order items
+    for (const item of items) {
+      await db.insert(orderItems).values({
+        ...item,
+        orderId: newOrder.id,
+      });
+    }
+    
+    return newOrder;
+  }
+
+  async getOrdersByUser(userId: string): Promise<Order[]> {
+    return db.select().from(orders).where(eq(orders.userId, userId));
+  }
+
+  async getOrderById(id: string): Promise<Order | undefined> {
+    const [order] = await db.select().from(orders).where(eq(orders.id, id));
+    return order || undefined;
+  }
+
+  async updateOrderStatus(id: string, status: string): Promise<Order | undefined> {
+    const [updated] = await db
+      .update(orders)
+      .set({ orderStatus: status })
+      .where(eq(orders.id, id))
+      .returning();
+    return updated || undefined;
   }
 }
 

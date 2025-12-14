@@ -8,18 +8,18 @@ import { defaultSweetImage } from "./sweet-images";
 
 interface SweetCardProps {
   sweet: Sweet;
-  onPurchase?: (sweet: Sweet) => Promise<void>;
-  isPurchasing?: boolean;
+  onAddToCart?: (sweet: Sweet) => void;
+  isAdding?: boolean;
 }
 
-export function SweetCard({ sweet, onPurchase, isPurchasing }: SweetCardProps) {
+export function SweetCard({ sweet, onAddToCart, isAdding }: SweetCardProps) {
   const [imageError, setImageError] = useState(false);
   const isOutOfStock = Number(sweet.quantity) === 0;
   const price = typeof sweet.price === "string" ? parseFloat(sweet.price) : Number(sweet.price);
 
-  const handlePurchase = async () => {
-    if (onPurchase && !isOutOfStock) {
-      await onPurchase(sweet);
+  const handleAdd = () => {
+    if (onAddToCart && !isOutOfStock) {
+      onAddToCart(sweet);
     }
   };
 
@@ -57,19 +57,19 @@ export function SweetCard({ sweet, onPurchase, isPurchasing }: SweetCardProps) {
               {isOutOfStock ? "Out of Stock" : `In Stock: ${sweet.quantity}`}
             </p>
           </div>
-          {onPurchase && (
+          {onAddToCart && (
             <Button
               size="default"
-              disabled={isOutOfStock || isPurchasing}
-              onClick={handlePurchase}
-              data-testid={`button-purchase-${sweet.id}`}
+              disabled={isOutOfStock || isAdding}
+              onClick={handleAdd}
+              data-testid={`button-add-${sweet.id}`}
             >
-              {isPurchasing ? (
+              {isAdding ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <>
                   <ShoppingCart className="h-4 w-4 mr-2" />
-                  Buy
+                  Add
                 </>
               )}
             </Button>

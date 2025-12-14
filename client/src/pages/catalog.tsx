@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -9,11 +9,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SweetCard } from "@/components/sweet-card";
+import CartDrawer from "@/components/cart-drawer";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useCart } from "@/lib/cart";
 import { SWEET_CATEGORIES, type Sweet } from "@shared/schema";
-import { Candy, Search, Filter, LogOut, User, Settings } from "lucide-react";
+import { Candy, Search, Filter, LogOut, User, Settings, ShoppingCart } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,52 +24,33 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export default function Catalog() {
-  const { user, logout, isAdmin, token } = useAuth();
+  const { user, logout, isAdmin } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { addSweet, totalItems } = useCart();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [purchasingId, setPurchasingId] = useState<string | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
 
   const { data: sweets, isLoading } = useQuery<Sweet[]>({
     queryKey: ["/api/sweets"],
   });
 
-  const purchaseMutation = useMutation({
-    mutationFn: async (sweetId: string) => {
-      return apiRequest("POST", `/api/sweets/${sweetId}/purchase`, { quantity: 1 });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/sweets"] });
-      toast({
-        title: "Purchase successful!",
-        description: "Thank you for your order.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Purchase failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handlePurchase = async (sweet: Sweet) => {
-    if (!user) {
-      toast({
-        title: "Sign in required",
-        description: "Please sign in to make a purchase.",
-        variant: "destructive",
-      });
-      setLocation("/login");
-      return;
-    }
-    setPurchasingId(sweet.id);
+  const handleAddToCart = (sweet: Sweet) => {
     try {
-      await purchaseMutation.mutateAsync(sweet.id);
-    } finally {
-      setPurchasingId(null);
+      addSweet(sweet);
+      setCartOpen(true);
+      toast({
+        title: "Added to cart",
+        description: sweet.name,
+      });
+    } catch (error) {
+      console.error("Error adding to cart:", error);
+      toast({
+        title: "Error",
+        description: "Failed to add item to cart",
+        variant: "destructive",
+      });
     }
   };
 
@@ -155,6 +137,21 @@ export default function Catalog() {
 
             <div className="flex items-center gap-2">
               <ThemeToggle />
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setCartOpen(true)}
+                data-testid="button-cart"
+              >
+                <div className="relative">
+                  <ShoppingCart className="h-5 w-5" />
+                  {totalItems > 0 && (
+                    <span className="absolute -top-2 -right-2 bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 text-[10px] leading-none">
+                      {totalItems}
+                    </span>
+                  )}
+                </div>
+              </Button>
               {user ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -262,8 +259,7 @@ export default function Catalog() {
                   <SweetCard
                     key={sweet.id}
                     sweet={sweet}
-                    onPurchase={handlePurchase}
-                    isPurchasing={purchasingId === sweet.id}
+                    onAddToCart={handleAddToCart}
                   />
                 ))}
               </div>
@@ -281,6 +277,8 @@ export default function Catalog() {
           </main>
         </div>
       </div>
+
+      <CartDrawer open={cartOpen} onOpenChange={setCartOpen} />
     </div>
   );
 }

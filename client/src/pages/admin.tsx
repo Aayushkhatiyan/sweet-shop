@@ -99,26 +99,6 @@ export default function Admin() {
   const [restockingSweet, setRestockingSweet] = useState<Sweet | null>(null);
   const [restockQuantity, setRestockQuantity] = useState(0);
 
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Card className="max-w-md w-full mx-4">
-          <CardHeader>
-            <CardTitle>Access Denied</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground mb-4">
-              You need administrator privileges to access this page.
-            </p>
-            <Link href="/catalog">
-              <Button>Go to Catalog</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
   const { data: sweets, isLoading } = useQuery<Sweet[]>({
     queryKey: ["/api/sweets"],
   });
@@ -178,6 +158,26 @@ export default function Admin() {
       toast({ title: "Failed to restock", description: error.message, variant: "destructive" });
     },
   });
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md w-full mx-4">
+          <CardHeader>
+            <CardTitle>Access Denied</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground mb-4">
+              You need administrator privileges to access this page.
+            </p>
+            <Link href="/catalog">
+              <Button>Go to Catalog</Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const handleLogout = () => {
     logout();

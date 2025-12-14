@@ -1,0 +1,20 @@
+export { useCart, CartProvider, type CartItem } from "@/contexts/cart-context";
+  const clear = () => setItems([]);
+
+  const totals = useMemo(() => {
+    const totalItems = items.reduce((s, i) => s + i.quantity, 0);
+    const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
+    return { totalItems, subtotal };
+  }, [items]);
+
+  return {
+    items,
+    setItems,
+    addSweet,
+    updateQuantity,
+    removeItem,
+    clear,
+    totalItems: totals.totalItems,
+    subtotal: totals.subtotal,
+  };
+}
